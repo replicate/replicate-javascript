@@ -1899,6 +1899,49 @@ describe("Replicate client", () => {
       }
     });
 
+    test("Verifies the signature through crypto.subtle.verify", async () => {
+      const requestData = {
+        id: "msg_p5jXN8AQM9LWM0D4loKWxJek",
+        timestamp: "1614265330",
+        signature: "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=",
+        body: `{"test": 2432232314}`,
+        secret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      };
+
+      const verify = jest.fn(webcrypto.subtle.verify.bind(webcrypto.subtle));
+      const spyCrypto = {
+        subtle: {
+          importKey: webcrypto.subtle.importKey.bind(webcrypto.subtle),
+          sign: webcrypto.subtle.sign.bind(webcrypto.subtle),
+          verify,
+        },
+      } as unknown as Crypto;
+
+      expect(await validateWebhook(requestData, spyCrypto)).toBe(true);
+      expect(verify).toHaveBeenCalledTimes(1);
+    });
+
+    test("Rejects a wrong or malformed signature", async () => {
+      const base = {
+        id: "msg_p5jXN8AQM9LWM0D4loKWxJek",
+        timestamp: "1614265330",
+        body: `{"test": 2432232314}`,
+        secret: "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      };
+      const crypto = (globalThis.crypto ?? webcrypto) as Crypto;
+
+      for (const signature of [
+        "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OA=",
+        "v1,AAAA",
+        "v1,not base64!",
+        "v1",
+      ]) {
+        expect(await validateWebhook({ ...base, signature }, crypto)).toBe(
+          false
+        );
+      }
+    });
+
     // Add more tests for error handling, edge cases, etc.
   });
 
