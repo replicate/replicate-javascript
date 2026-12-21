@@ -165,16 +165,14 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 
 const app = new Hono();
-app.get('/webhooks/replicate', async (c) => {
+app.post('/webhooks/replicate', async (c) => {
   // Get the prediction from the request.
   const prediction = await c.req.json();
   console.log(prediction);
-  //=> {"id": "xyz", "status": "successful", ... }
 
   // Acknowledge the webhook.
-  c.status(200);
-  c.json({ok: true});
-}));
+  return c.json({ok: true}, 200);
+});
 
 serve(app, (info) => {
   console.log(`Listening on http://localhost:${info.port}`)
